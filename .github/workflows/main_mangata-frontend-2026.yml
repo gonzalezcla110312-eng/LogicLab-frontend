@@ -42,24 +42,131 @@ jobs:
       id-token: write #This is required for requesting the JWT
       contents: read #This is required for actions/checkout
 
+   name: Despliegue Frontend MANGATA - Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
     steps:
-      - name: Download artifact from build job
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Auditoria de seguridad
+        run: npm audit --omit=dev
+
+      - name: Compilar frontend React
+        run: npm run build
+        env:
+          VITE_API_URL: https://mangata-backend-2026-cyhyfkfteteqe5ef.chilecentral-01.azurewebsites.net/api
+
+      - name: Verificar compilacion
+        run: test -f dist/index.html
+
+      - name: Guardar frontend compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: mangata-frontend
+          path: dist/
+          if-no-files-found: error
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+
+    permissions:
+      id-token: write
+      contents: read
+
+    name: Despliegue Frontend MANGATA - Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Auditoria de seguridad
+        run: npm audit --omit=dev
+
+      - name: Compilar frontend React
+        run: npm run build
+        env:
+          VITE_API_URL: https://mangata-backend-2026-cyhyfkfteteqe5ef.chilecentral-01.azurewebsites.net/api
+
+      - name: Verificar compilacion
+        run: test -f dist/index.html
+
+      - name: Guardar frontend compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: mangata-frontend
+          path: dist/
+          if-no-files-found: error
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Descargar frontend compilado
         uses: actions/download-artifact@v4
         with:
-          name: node-app
-      
-      - name: Login to Azure
+          name: mangata-frontend
+          path: dist
+
+      - name: Autenticacion con Azure
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_9752FD0466464B5CB74B4F7E3EC9546E }}
           tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_75782B3A82A44F908CC03240A33BCADB }}
           subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_71FD164C99284CC382CDAD0EABA2FC75 }}
 
-      - name: 'Deploy to Azure Web App'
-        id: deploy-to-webapp
+      - name: Publicar frontend en Azure
         uses: azure/webapps-deploy@v3
         with:
-          app-name: 'mangata-frontend-2026'
-          slot-name: 'Production'
-          package: .
-          
+          app-name: mangata-frontend-2026
+          slot-name: Production
+          package: dist
