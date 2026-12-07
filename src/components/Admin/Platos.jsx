@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState } from "react"
 import api, { construirUrlImagen } from "../../services/api"
 import { CATEGORIAS } from "../../services/pedidos"
@@ -18,10 +18,23 @@ function Platos() {
 
     const [platoEditando, setPlatoEditando] = useState(null)
     const [formEdicion, setFormEdicion] = useState({
-        Descripcion: "",
+        NombrePlato: "", CategoriaId: "", imagenArchivo: null, Descripcion: "",
         Precio: ""
     })
+    const [vistaPrevia, setVistaPrevia] = useState("")
     const [guardando, setGuardando] = useState(false)
+
+    useEffect(() => {
+        if (!platoEditando || !formEdicion.imagenArchivo) {
+            setVistaPrevia("")
+            return
+        }
+
+        const url = URL.createObjectURL(formEdicion.imagenArchivo)
+        setVistaPrevia(url)
+
+        return () => URL.revokeObjectURL(url)
+    }, [platoEditando, formEdicion.imagenArchivo])
     const [mensaje, setMensaje] = useState(null)
 
     const [modalCrear, setModalCrear] = useState(false)
@@ -76,7 +89,7 @@ function Platos() {
     const abrirEdicion = plato => {
         setPlatoEditando(plato)
         setFormEdicion({
-            Descripcion: plato.Descripcion,
+            NombrePlato: plato.NombrePlato, CategoriaId: plato.CategoriaId, imagenArchivo: null, Descripcion: plato.Descripcion,
             Precio: plato.Precio
         })
         setMensaje(null)
@@ -92,7 +105,12 @@ function Platos() {
 
         try {
             const formData = new FormData()
+            formData.append("nombre", formEdicion.NombrePlato.trim())
+            formData.append("categoria_id", formEdicion.CategoriaId)
             formData.append("descripcion", formEdicion.Descripcion)
+            if (formEdicion.imagenArchivo) {
+                formData.append("imagen", formEdicion.imagenArchivo)
+            }
             formData.append("precio", String(Number(formEdicion.Precio)))
 
             await api.put(
@@ -453,7 +471,7 @@ function Platos() {
                     onClick={cerrarEdicion}
                 >
                     <div
-                        className="emp-modal"
+                        className="emp-modal emp-modal-scroll emp-modal-edicion-plato"
                         onClick={e => e.stopPropagation()}
                     >
                         <div className="emp-modal-header">
@@ -470,7 +488,7 @@ function Platos() {
                             <div className="plato-modal-img-wrap">
                                 <img
                                     src={
-                                        construirUrlImagen(
+                                        vistaPrevia || construirUrlImagen(
                                             platoEditando.imagen_url
                                         ) || IMG_POR_DEFECTO
                                     }
@@ -484,6 +502,52 @@ function Platos() {
                                     )}
                                 </span>
                             </div>
+
+                            <label className="emp-modal-label">
+                                Cambiar nombre:
+                            </label>
+                            <input
+                                className="emp-modal-input"
+                                value={formEdicion.NombrePlato}
+                                onChange={e => setFormEdicion({
+                                    ...formEdicion,
+                                    NombrePlato: e.target.value
+                                })}
+                            />
+
+                            <label className="emp-modal-label">
+                                Cambiar categoria:
+                            </label>
+                            <select
+                                className="emp-modal-select"
+                                value={formEdicion.CategoriaId}
+                                onChange={e => setFormEdicion({
+                                    ...formEdicion,
+                                    CategoriaId: e.target.value
+                                })}
+                            >
+                                {categorias.map(cat => (
+                                    <option key={cat.id} value={cat.id}>
+                                        {cat.NombreCategoria}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <label className="emp-modal-label">
+                                Cambiar fotografia:
+                            </label>
+                            <input
+                                className="emp-modal-input"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={e => setFormEdicion({
+                                    ...formEdicion,
+                                    imagenArchivo: e.target.files?.[0] || null
+                                })}
+                            />
+                            {formEdicion.imagenArchivo && (
+                                <p>{formEdicion.imagenArchivo.name}</p>
+                            )}
 
                             <label className="emp-modal-label">
                                 Cambiar Descripción:
@@ -717,3 +781,6 @@ function Platos() {
 }
 
 export default Platos
+
+
+
