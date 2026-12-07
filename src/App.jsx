@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import Login from './components/Login'
 import VistaCliente from './components/VistaCliente'
 import Panel_Mesero from './components/Panel_Mesero'
@@ -32,10 +32,12 @@ const limpiarEstadoDeSesion = () => {
 }
 
 function App() {
-  const [pagina, setPagina] = useState("login")
+  const accesoCliente = new URLSearchParams(window.location.search).get("cliente") === "1"
+  const [pagina, setPagina] = useState(accesoCliente ? "menu" : "login")
   const [usuario, setUsuario] = useState(null)
 
   useEffect(() => {
+    if (accesoCliente) return
     const usuarioGuardado = JSON.parse(localStorage.getItem("usuario"))
     if (!usuarioGuardado) return
 
@@ -55,12 +57,77 @@ function App() {
   }, [])
 
   const cambiarPagina = (nuevaPagina) => {
+    if (accesoCliente) {
+      setPagina(nuevaPagina === "registro-pqrs" ? "registro-pqrs" : "menu")
+      return
+    }
     if (PAGINAS_PUBLICAS.includes(nuevaPagina)) {
       limpiarEstadoDeSesion()
     } else {
       localStorage.setItem("paginaActual", nuevaPagina)
     }
     setPagina(nuevaPagina)
+  }
+
+  if (accesoCliente) {
+    return (
+      <>
+        <nav style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 99999,
+          background: "#291916",
+          padding: "12px",
+          textAlign: "center",
+          borderBottom: "2px solid #e88b50"
+        }}>
+          <h1 style={{ color: "#ffa36c", fontSize: "26px", fontWeight: "bold" }}>
+            MANGATA
+          </h1>
+          <p style={{ color: "#ffffff" }}>Portal del cliente</p>
+
+          <div style={{
+            display: "flex",
+            justifyContent: "center",
+            gap: "10px"
+          }}>
+            <button
+              style={{
+                background: "#e88b50",
+                color: "#291916",
+                padding: "10px 20px",
+                borderRadius: "8px",
+                fontWeight: "bold"
+              }}
+              onClick={() => cambiarPagina("menu")}
+            >
+              Ver menu
+            </button>
+
+            <button
+              style={{
+                background: "#e88b50",
+                color: "#291916",
+                padding: "10px 20px",
+                borderRadius: "8px",
+                fontWeight: "bold"
+              }}
+              onClick={() => cambiarPagina("registro-pqrs")}
+            >
+              Registrar PQRSF
+            </button>
+          </div>
+        </nav>
+
+        <div style={{ paddingTop: "140px" }}>
+          {pagina === "registro-pqrs"
+            ? <RegistroPQRS setPagina={cambiarPagina} />
+            : <MenuDia setPagina={cambiarPagina} />}
+        </div>
+      </>
+    )
   }
 
   const props = { usuario, setPagina: cambiarPagina }
@@ -88,3 +155,4 @@ function App() {
 }
 
 export default App
+

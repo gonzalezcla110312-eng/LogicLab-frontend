@@ -1,4 +1,4 @@
-/* eslint-disable react/prop-types */
+﻿/* eslint-disable react/prop-types */
 import { useState, useEffect } from "react";
 import { obtenerTiposPQRS, registrarPQRS } from "../services/pqrs";
 import "../styles/RegistroPQRS.css";
@@ -127,7 +127,7 @@ function RegistroPQRS({ setPagina }) {
             <FaCheckCircle className="alert-icon" />
             <div className="alert-content">
               <strong>¡Éxito!</strong>
-              <p>Tu PQRS ha sido registrada exitosamente. Serás redirigido al login...</p>
+              <p>Tu PQRS ha sido registrada exitosamente. Regresaras a la pantalla principal...</p>
             </div>
           </div>
         )}
@@ -319,3 +319,4 @@ function RegistroPQRS({ setPagina }) {
 }
 
 export default RegistroPQRS;
+
