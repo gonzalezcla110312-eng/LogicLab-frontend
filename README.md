@@ -36,7 +36,7 @@ El sistema utiliza diferentes roles de usuario y permite gestionar clientes, mes
 │       React + Vite           │
 │        Frontend Web           │
 │                              │
-│ http://192.168.80.25:5173   │
+│ http://IP_DEL_EQUIPO:5173   │
 └──────────────┬───────────────┘
                │
                │ Axios / HTTP
@@ -45,7 +45,7 @@ El sistema utiliza diferentes roles de usuario y permite gestionar clientes, mes
 │       Node.js + Express      │
 │          Backend API         │
 │                              │
-│ http://192.168.80.25:3001   │
+│ http://IP_DEL_EQUIPO:3001   │
 └──────────────┬───────────────┘
                │
                │ SQL
@@ -126,7 +126,7 @@ VITE_API_URL=http://localhost:3001/api
 Para acceder al backend desde otro dispositivo conectado a la misma red local:
 
 ```env
-VITE_API_URL=http://192.168.80.25:3001/api
+VITE_API_URL=http://IP_DEL_EQUIPO:3001/api
 ```
 
 La aplicación utiliza autenticación mediante token para proteger las rutas que requieren usuario autenticado.
@@ -378,10 +378,10 @@ VITE_API_URL=http://localhost:3001/api
 Configuración para utilizar la aplicación desde otro dispositivo conectado a la misma red:
 
 ```env
-VITE_API_URL=http://192.168.80.25:3001/api
+VITE_API_URL=http://IP_DEL_EQUIPO:3001/api
 ```
 
-> La dirección IP `192.168.80.25` corresponde a la configuración de red utilizada actualmente durante el desarrollo local. Puede cambiar dependiendo de la red utilizada.
+> La dirección IP `IP_DEL_EQUIPO` corresponde a la configuración de red utilizada actualmente durante el desarrollo local. Puede cambiar dependiendo de la red utilizada.
 
 ---
 
@@ -448,7 +448,7 @@ http://localhost:5173/
 Desde otro dispositivo conectado a la misma red:
 
 ```text
-http://192.168.80.25:5173/
+http://IP_DEL_EQUIPO:5173/
 ```
 
 ---
@@ -470,7 +470,7 @@ http://localhost:3001
 Desde otro dispositivo de la red local:
 
 ```text
-http://192.168.80.25:3001
+http://IP_DEL_EQUIPO:3001
 ```
 
 ---
@@ -547,7 +547,7 @@ MySQL
 La aplicación móvil utiliza actualmente:
 
 ```text
-http://192.168.80.25:5173/
+http://IP_DEL_EQUIPO:5173/
 ```
 
 para cargar el frontend desde el computador durante el desarrollo.
@@ -555,7 +555,7 @@ para cargar el frontend desde el computador durante el desarrollo.
 El backend utiliza:
 
 ```text
-http://192.168.80.25:3001/
+http://IP_DEL_EQUIPO:3001/
 ```
 
 ---
@@ -577,7 +577,7 @@ flutter devices
 Ejecutar la aplicación en el dispositivo Android:
 
 ```powershell
-flutter run -d A34XUT5610001877
+flutter run -d <ID_DEL_DISPOSITIVO>
 ```
 
 La aplicación Flutter carga el frontend mediante WebView.
@@ -635,7 +635,7 @@ http://localhost:5173/
 Y desde dispositivos de la red:
 
 ```text
-http://192.168.80.25:5173/
+http://IP_DEL_EQUIPO:5173/
 ```
 
 ## 4. Ejecutar Flutter
@@ -649,7 +649,7 @@ cd "C:\Users\cmga1\Desktop\proyecto\LogicLab-Movil-Flutter"
 Ejecutar:
 
 ```powershell
-flutter run -d A34XUT5610001877
+flutter run -d <ID_DEL_DISPOSITIVO>
 ```
 
 ---
@@ -810,3 +810,46 @@ Proyecto LogicLab.
 
 Sistema desarrollado para la gestión integral de un restaurante.
 
+
+## Guía rápida de usuario — producción
+
+| Perfil | Procedimiento |
+|---|---|
+| Cliente sin cuenta | Abrir el portal público, elegir Ver menú o Registrar PQRSF, completar los campos y enviar. |
+| Administrador | Iniciar sesión, gestionar empleados, platillos, menús, estadísticas y solicitudes. Para editar un platillo, seleccionar Editar, modificar nombre, categoría, descripción, precio o imagen, revisar la vista previa y guardar. |
+| Mesero | Seleccionar mesa, registrar pedido, consultar estado, marcar entrega y registrar pago para liberar la mesa. |
+| Cocinero | Consultar pedidos pendientes, iniciar preparación y marcar para entrega. |
+
+El portal QR público no requiere credenciales ni permite asumir permisos del personal. Las fotografías nuevas se almacenan mediante el backend en Blob Storage. Publicar el menú correspondiente al día para que el cliente pueda consultarlo.
+
+## Configuración de producción
+
+```env
+VITE_API_URL=https://mangata-backend-2026-cyhyfkfteteqe5ef.chilecentral-01.azurewebsites.net/api
+```
+
+Node.js 24 LTS recomendado. Ejecutar npm ci, npm run lint y npm run build; dist contiene la compilación. GitHub Actions publica dist en Azure App Service. No incluir secretos en variables VITE_, pues son visibles en el navegador.
+
+## Despliegue y diagnóstico en Azure
+
+El flujo GitHub Actions publica los cambios de main. Antes de subir cambios, revisar git status y git diff; añadir únicamente los archivos necesarios, crear un commit y ejecutar git push origin main. Para redesplegar el mismo commit: Actions → última ejecución correcta → Re-run all jobs → Re-run jobs. Verificar Success y luego probar el aplicativo; el éxito del workflow no garantiza la salud de la API.
+
+```powershell
+$base = "https://mangata-backend-2026-cyhyfkfteteqe5ef.chilecentral-01.azurewebsites.net"
+curl.exe --max-time 60 -i "$base/"
+curl.exe --max-time 60 -i "$base/api/platillos"
+curl.exe --max-time 60 -i "$base/api/pqrs/tipos"
+```
+
+Si hay timeout, revisar App Service → Supervisión → Secuencia de registro y la conexión MySQL. No recrear recursos ni restaurar datos sin diagnóstico. El plan gratuito puede experimentar demoras de arranque. El 9 de diciembre de 2026 las tres rutas respondieron HTTP 200 tras un timeout inicial; la causa exacta no se confirmó.
+
+## Accesos y documentación
+
+- [Aplicativo completo](https://mangata-frontend-2026.azurewebsites.net/)
+- [Portal público: menú y PQRSF](https://mangata-frontend-2026.azurewebsites.net/?cliente=1)
+- [API REST](https://mangata-backend-2026-cyhyfkfteteqe5ef.chilecentral-01.azurewebsites.net/)
+- [Swagger](https://mangata-backend-2026-cyhyfkfteteqe5ef.chilecentral-01.azurewebsites.net/api-docs)
+- [Proyecto académico](https://github.com/gonzalezcla110312-eng/Proyecto-Mangata)
+- [Backend](https://github.com/gonzalezcla110312-eng/LogicLab-backend) · [Frontend](https://github.com/gonzalezcla110312-eng/LogicLab-frontend) · [Flutter](https://github.com/gonzalezcla110312-eng/LogicLab-Movil-Flutter)
+
+**Aprendiz:** Claus Mauricio González Avella — SENA, ADSO, ficha 3278643.
